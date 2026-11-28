@@ -1,3 +1,4 @@
 [submodule "vendor/light-sdk"]
 	path = vendor/light-sdk
 	url = https://github.com/lightphone/light-sdk.git
+	branch = v0.2.12
