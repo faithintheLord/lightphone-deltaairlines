@@ -19,13 +19,13 @@ PYTHONPATH="$SDK/builder" python3 -m lightbuilder prepare \
 (cd "$WORKSPACE" && ./gradlew :tool:assembleRelease \
   -DlightSdk.toolOnly=true -DlightSdk.unsigned=true \
   -DlightSdk.abiFilters=arm64-v8a --console=plain) 2>&1 | tee "$OUT/build.log"
-cp "$WORKSPACE/tool/build/outputs/apk/release/tool-release-unsigned.apk" "$OUT/lightphone-bible-unsigned.apk"
-apkanalyzer manifest print "$OUT/lightphone-bible-unsigned.apk" > "$OUT/AndroidManifest.xml"
+cp "$WORKSPACE/tool/build/outputs/apk/release/tool-release-unsigned.apk" "$OUT/lightphone-delta-unsigned.apk"
+apkanalyzer manifest print "$OUT/lightphone-delta-unsigned.apk" > "$OUT/AndroidManifest.xml"
 python3 - "$OUT" "$SDK_REF" "$ROOT" "$SOURCE_REF" "$SOURCE_DIRTY" <<'PY'
 import hashlib, json, sys, tomllib, zipfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
-out=Path(sys.argv[1]); apk=out/'lightphone-bible-unsigned.apk'
+out=Path(sys.argv[1]); apk=out/'lightphone-delta-unsigned.apk'
 with zipfile.ZipFile(apk) as archive:
     abis={name.split('/')[1] for name in archive.namelist() if name.startswith('lib/') and name.endswith('.so')}
 assert abis <= {'arm64-v8a'}, abis
@@ -39,7 +39,7 @@ assert manifest.get(a+'versionName')==tool['versionName']
 assert app.get(a+'debuggable', 'false')=='false'
 metadata={n.get(a+'name'):n.get(a+'value') for n in manifest.iter('meta-data')}
 assert metadata['com.thelightphone.sdk.LIGHT_SERVER_PACKAGE']=='com.lightos'
-assert metadata['com.thelightphone.sdk.SDK_VERSION']=='0.2.0'
+assert metadata['com.thelightphone.sdk.SDK_VERSION']=='0.2.12'
 (out/'artifact.json').write_text(json.dumps({
     'sdkCommit':sys.argv[2], 'sourceCommit':sys.argv[4], 'sourceHasUncommittedChanges':bool(sys.argv[5]),
     'extractedSourceSha256':hashlib.sha256((out/'extracted-source.zip').read_bytes()).hexdigest(),
