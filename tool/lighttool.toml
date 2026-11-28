@@ -1,0 +1,11 @@
+[tool]
+id = "io.github.faithinthelord.delta"
+label = "Trips"
+versionCode = 1
+versionName = "0.1.0"
+permissions = [
+  "android.permission.INTERNET",
+  "android.permission.ACCESS_NETWORK_STATE",
+]
+capabilities = ["cleartext-http"]
+serverPackage = "com.lightos"
