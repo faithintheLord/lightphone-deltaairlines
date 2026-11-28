@@ -59,6 +59,13 @@ class SettingsScreen(sealedActivity: SealedLightActivity) :
                         },
                         modifier = Modifier.padding(top = 1f.gridUnitsAsDp()),
                     )
+                    state.error?.let {
+                        LightText(
+                            it,
+                            LightTextVariant.Paragraph,
+                            modifier = Modifier.padding(top = 1f.gridUnitsAsDp()),
+                        )
+                    }
                     if (state.signedIn) {
                         LightText(
                             "SIGN OUT",

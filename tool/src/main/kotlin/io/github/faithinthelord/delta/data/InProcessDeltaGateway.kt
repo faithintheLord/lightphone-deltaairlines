@@ -21,8 +21,10 @@ class InProcessDeltaGateway : DeltaGateway {
     private val upgrades = mutableMapOf<String, String>()
     private val seats = mutableMapOf<String, String>()
     private val bags = mutableMapOf<String, Int>()
+    private val quotes = mutableMapOf<String, PaymentQuote>()
     private val paid = mutableSetOf<String>()
     private val checkedIn = mutableSetOf<String>()
+    private val boardingPasses = mutableMapOf<String, BoardingPass>()
 
     override suspend fun login(skymilesNumber: String, password: String): Result<Session> {
         if (skymilesNumber != DEMO_SKYMILES || password != DEMO_PASSWORD) {
@@ -83,7 +85,7 @@ class InProcessDeltaGateway : DeltaGateway {
     }
 
     override suspend fun selectSeat(session: Session, tripId: String, seatCode: String): Result<Unit> =
-        requireTrip(tripId).map {
+        requireTrip(tripId).mapCatching {
             if (seatCode in TAKEN_SEATS) {
                 error(DeltaError.SeatTaken.userMessage())
             }
@@ -136,11 +138,14 @@ class InProcessDeltaGateway : DeltaGateway {
         if (bagTotal > 0) lines += PaymentLine("Checked bags", bagTotal)
         val total = lines.sumOf { it.amountCents }
         val id = "quote-$tripId-${lines.size}-$total"
-        PaymentQuote(id, lines, total, "4242")
+        PaymentQuote(id, lines, total, "4242").also { quotes[it.id] = it }
     }
 
     override suspend fun pay(session: Session, tripId: String, quoteId: String): Result<Unit> =
-        requireTrip(tripId).map {
+        requireTrip(tripId).mapCatching {
+            val quote = quotes[quoteId]
+                ?: error(DeltaError.Message("Unknown payment quote.").userMessage())
+            if (quote.totalCents <= 0) return@mapCatching
             paid += quoteId
         }
 
@@ -148,7 +153,12 @@ class InProcessDeltaGateway : DeltaGateway {
         session: Session,
         tripId: String,
         draft: CheckInDraft,
-    ): Result<BoardingPass> = requireTrip(tripId).map {
+    ): Result<BoardingPass> = requireTrip(tripId).mapCatching {
+        val quoteId = draft.paymentQuoteId
+        val quote = quoteId?.let { quotes[it] }
+        if (quote != null && quote.totalCents > 0 && quoteId !in paid) {
+            error(DeltaError.PaymentDeclined.userMessage())
+        }
         checkedIn += tripId
         val seat = draft.seatCode ?: seats[tripId] ?: "24A"
         BoardingPass(
@@ -162,8 +172,14 @@ class InProcessDeltaGateway : DeltaGateway {
             gate = "B12",
             boardingTime = "6:45 AM",
             barcodePayload = "M1MORGAN/ALEX       EABC123 ATLLAXDL 0104214${seat}0001",
-        )
+        ).also { boardingPasses[tripId] = it }
     }
+
+    override suspend fun getBoardingPass(session: Session, tripId: String): Result<BoardingPass> =
+        requireTrip(tripId).mapCatching {
+            boardingPasses[tripId]
+                ?: error(DeltaError.NotEligible.userMessage())
+        }
 
     private fun requireTrip(tripId: String): Result<Unit> =
         if (tripId == DEMO_TRIP_ID) Result.success(Unit)

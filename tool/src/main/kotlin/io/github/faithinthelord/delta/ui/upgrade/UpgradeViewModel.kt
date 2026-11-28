@@ -51,7 +51,9 @@ class UpgradeViewModel(
     }
 
     fun select(offerId: String, onDone: () -> Unit) {
+        if (_uiState.value.busy) return
         viewModelScope.launch(io) {
+            if (_uiState.value.busy) return@launch
             val tripId = DeltaApp.get().activeTripId ?: return@launch
             val session = repository.session() ?: return@launch
             _uiState.value = _uiState.value.copy(busy = true)

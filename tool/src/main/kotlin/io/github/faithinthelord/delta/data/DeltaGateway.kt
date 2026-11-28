@@ -31,4 +31,6 @@ interface DeltaGateway {
     suspend fun pay(session: Session, tripId: String, quoteId: String): Result<Unit>
 
     suspend fun completeCheckIn(session: Session, tripId: String, draft: CheckInDraft): Result<BoardingPass>
+
+    suspend fun getBoardingPass(session: Session, tripId: String): Result<BoardingPass>
 }

@@ -40,7 +40,8 @@ class DeltaPreferences(private val dataStore: DataStore<Preferences>) {
     }
 
     suspend fun setApiBaseUrl(url: String) {
-        dataStore.edit { it[KEY_API_BASE] = url.trim() }
+        val normalized = ApiBaseUrl.normalize(url).getOrThrow()
+        dataStore.edit { it[KEY_API_BASE] = normalized }
     }
 
     companion object {

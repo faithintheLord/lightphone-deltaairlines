@@ -51,13 +51,17 @@ class PaymentViewModel(
     }
 
     fun pay(onDone: () -> Unit) {
+        if (_uiState.value.busy) return
+        val current = _uiState.value
+        if (current.loading || current.quote == null) return
         viewModelScope.launch(io) {
+            if (_uiState.value.busy) return@launch
             val app = DeltaApp.get()
             val tripId = app.activeTripId ?: return@launch
             val session = repository.session() ?: return@launch
             val quote = app.pendingQuote ?: return@launch
             val draft = app.checkInDraft ?: return@launch
-            _uiState.value = _uiState.value.copy(busy = true)
+            _uiState.value = _uiState.value.copy(busy = true, error = null)
             if (quote.totalCents > 0) {
                 repository.gateway().pay(session, tripId, quote.id)
                     .onFailure {

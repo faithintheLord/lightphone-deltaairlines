@@ -26,8 +26,12 @@ class HttpDeltaGateway(
     private val http = client ?: OkHttpClient.Builder()
         .connectTimeout(30, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
+        // Do not follow redirects: Authorization must not be replayed onto another host.
+        .followRedirects(false)
+        .followSslRedirects(false)
         .build()
     private val media = "application/json".toMediaType()
+    private val root = ApiBaseUrl.normalize(baseUrl).getOrThrow()
 
     override suspend fun login(skymilesNumber: String, password: String): Result<Session> =
         postUnauth("/v1/login", json.encodeToString(LoginRequest(skymilesNumber, password))) {
@@ -81,6 +85,11 @@ class HttpDeltaGateway(
         "/v1/trips/$tripId/check-in",
         json.encodeToString(CheckInDraftDto.fromDomain(draft)),
     ) { json.decodeFromString<BoardingPassDto>(it).toDomain() }
+
+    override suspend fun getBoardingPass(session: Session, tripId: String): Result<BoardingPass> =
+        get("/v1/trips/$tripId/boarding-pass", session) {
+            json.decodeFromString<BoardingPassDto>(it).toDomain()
+        }
 
     private inline fun <T> get(path: String, session: Session, crossinline parse: (String) -> T): Result<T> =
         runCatching {
@@ -145,5 +154,5 @@ class HttpDeltaGateway(
 
     private inline fun <T> decode(request: Request, parse: (String) -> T): T = decodeBody(request, parse)
 
-    private fun url(path: String) = "${baseUrl.trimEnd('/')}$path"
+    private fun url(path: String) = "$root$path"
 }
