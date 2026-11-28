@@ -68,11 +68,14 @@ class PaymentScreen(sealedActivity: SealedLightActivity) :
                     }
                     state.error?.let { LightText(it, LightTextVariant.Paragraph) }
                 }
+                val canPay = !state.loading && !state.busy && state.quote != null
                 LightBottomBar(
                     items = listOf(
                         LightBarButton.Text(
                             text = if (state.busy) "…" else "PAY & CHECK IN",
-                            onClick = { viewModel.pay { navigateTo(::BoardingPassScreen) } },
+                            onClick = {
+                                if (canPay) viewModel.pay { navigateTo(::BoardingPassScreen) }
+                            },
                         ),
                     ),
                 )

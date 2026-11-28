@@ -1,5 +1,6 @@
 package io.github.faithinthelord.delta
 
+import io.github.faithinthelord.delta.data.ApiBaseUrl
 import io.github.faithinthelord.delta.data.DeltaGateway
 import io.github.faithinthelord.delta.data.DeltaPreferences
 import io.github.faithinthelord.delta.data.HttpDeltaGateway
@@ -18,12 +19,21 @@ class DeltaApp private constructor(
     var pendingQuote: PaymentQuote? = null
     var boardingPass: BoardingPass? = null
 
-    suspend fun gateway(apiBase: String): DeltaGateway =
-        if (apiBase.isBlank()) demoGateway else HttpDeltaGateway(apiBase)
+    suspend fun gateway(apiBase: String): DeltaGateway {
+        val normalized = ApiBaseUrl.normalize(apiBase).getOrThrow()
+        return if (normalized.isBlank()) demoGateway else HttpDeltaGateway(normalized)
+    }
 
     fun resetCheckIn(tripId: String) {
         activeTripId = tripId
         checkInDraft = CheckInDraft(tripId = tripId)
+        pendingQuote = null
+        boardingPass = null
+    }
+
+    fun clearInMemorySession() {
+        activeTripId = null
+        checkInDraft = null
         pendingQuote = null
         boardingPass = null
     }

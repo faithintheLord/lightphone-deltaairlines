@@ -4,7 +4,7 @@ SkyMiles trips, check-in, upgrades, seats, bags, payment, and boarding pass on a
 
 ## Demo
 
-Sign in with SkyMiles `1234567890` and password `demo`. Leave API base blank in Settings to use the in-process demo backend.
+Sign in with SkyMiles `1234567890` and password `demo`. Leave API base blank in Settings to use the in-process demo backend. A remote API base must be `https://…` (or `http://localhost` / `127.0.0.1` for emulator loopback).
 
 ## Production path
 
